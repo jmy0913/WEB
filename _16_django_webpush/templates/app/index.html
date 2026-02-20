@@ -1,0 +1,96 @@
+{% load static %}
+{% load webpush_notifications %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>🍭Hello world🍭</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        button { padding: 10px 15px; margin: 5px; cursor: pointer; }
+        .notification-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; }
+    </style>
+    {% webpush_header %}
+</head>
+<body>
+    <h1>🔔 Django Web Push 알림 시스템</h1>
+    
+    {% if user.is_authenticated %}
+        <div class="user-info">
+            <h2>안녕하세요, {{ user.username }}님!</h2>
+            <div class="notification-section">
+                <h3>알림 설정</h3>
+                {% webpush_button %}
+            </div>
+            <a href="{% url 'uauth:logout' %}">로그아웃</a>
+        </div>
+        
+        <div class="notification-section">
+            <h3>알림 전송 테스트</h3>
+            <button id="user-webpush-btn">개인 알림 보내기</button>
+            <button id="group-webpush-btn">그룹 알림 보내기</button>
+        </div>
+        
+        <div class="notification-section">
+            <h3>커스텀 그룹 관리</h3>
+            <button id="custom-group-create-btn">커스텀 그룹 생성</button>
+            <button id="custom-group-webpush-btn">커스텀 그룹에 알림 보내기</button>
+        </div>
+    {% else %}
+        <p>알림을 받으려면 로그인이 필요합니다.</p>
+        <a href="{% url 'uauth:login' %}">로그인</a>
+    {% endif %}
+
+
+    <script>
+        document.getElementById('user-webpush-btn').addEventListener('click', function() {
+            fetch("{% url 'app:user_webpush' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: JSON.stringify({
+                    'user_id': '1',
+                    "head": "Welcome!",
+                    "body": "Hello World"})
+            })
+            .then(function(response) {
+                return response.json();
+            })
+            .then(function(data) {
+                alert(data.message);
+            });
+        });
+
+        document.getElementById('group-webpush-btn').addEventListener('click', function() {
+            fetch("{% url 'app:group_webpush' %}")
+            .then(function(response) {
+                return response.json();
+            })
+            .then(function(data) {
+                alert(data.message);
+            });
+        });
+
+        document.getElementById("custom-group-create-btn").addEventListener("click", function() {
+            fetch("{% url 'app:custom_group_create' %}")
+            .then(function(response) {
+                return response.json();
+            })
+            .then(function(data) {
+                alert(data.message);
+            });
+        });
+
+        document.getElementById("custom-group-webpush-btn").addEventListener("click", function() {
+            fetch("{% url 'app:custom_group_webpush' %}")
+                .then(function(response) {
+                    return response.json();
+                })
+                .then(function(data) {
+                    alert(data.message);
+                });
+        });
+    </script>
+</body>
+</html>

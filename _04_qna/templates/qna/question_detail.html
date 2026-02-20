@@ -1,0 +1,208 @@
+{% extends "../layout/base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container my-3">
+    <h1 class="display-6 border-bottom py-2">#{{ question.id }} {{ question.subject }}</h1>
+    <div class="card mt-3">
+        <div class="card-body">
+            <div class="card-text" style="white-space: pre-line;">{{ question.content }}</div>
+            <div class="d-flex justify-content-end">
+                <div class="badge bg-light text-dark p-2 text-start">
+                  <div class="mb-2">{{ question.author.username }}</div>
+                  <div>{{ question.created_at }}</div>
+                </div>
+            </div>
+            <div>
+              {# 질문 추천 #}
+              <a 
+                href="javascript:void(0)"
+                data-uri="{% url 'qna:question_vote' id=question.id %}"
+                class="recommend btn btn-sm btn-outline-secondary"> 추천
+                  <span class="badge rounded-pill bg-success">{{ question.voters.count }}</span>
+              </a>
+              {# 질문 수정/삭제 (작성자 본인인 경우에만 노출) #}
+              {% if request.user == question.author or request.user.is_staff %}
+                <a href="{% url 'qna:question_modify' question.id  %}"
+                  class="btn btn-sm btn-outline-secondary">수정</a>
+                <form 
+                  action="{% url 'qna:question_delete' question.id %}" 
+                  method="post" 
+                  class="d-inline"
+                  onsubmit="return confirm('정말 삭제하시겠습니까?');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn-sm btn btn-outline-danger">
+                      삭제
+                  </button>
+              </form>
+            {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="my-3">
+        <a class="link-primary" href="{% url 'qna:index' %}">목록보기</a>
+    </div>
+
+    <!-- 답변목록 시작 -->
+    <h5 class="border-bottom my-3 py-2">{{ question.answers.count }}개의 답변이 있습니다.</h5>
+    {% for answer in question.answers.all %}
+      <div id="answer_{{ answer.id }}" class="card my-3">
+        <div class="card-body">
+            <div class="card-text" style="white-space: pre-line;">{{ answer.content }}</div>
+            <div class="d-flex justify-content-end">
+                <div class="badge bg-light text-dark p-2 text-start">
+                    <div class="mb-2">{{ answer.author.username }}</div>                    
+                    <div>{{ answer.created_at }}</div>                    
+                </div>
+            </div>
+            <div>
+              {# 답변 추천 #}
+              <a 
+                href="javascript:void(0)"
+                data-uri="{% url 'qna:answer_vote' id=answer.id %}"
+                class="recommend btn btn-sm btn-outline-secondary"> 추천
+                  <span class="badge rounded-pill bg-success">{{ answer.voters.count }}</span>
+              </a>
+              {# 답변 수정/삭제 #}
+              {% if user.is_authenticated %}
+                  {% if request.user == answer.author or user.is_staff%}
+                    <a href="javascript:void(0)"
+                      data-bs-toggle="modal" 
+                      data-bs-target="#answerModifyModal"
+                      data-answer-id="{{ answer.id }}"
+                      data-answer-content="{{ answer.content }}"
+                      class="btn btn-sm btn-outline-secondary">수정</a>
+                    {# @실습문제: 작성자 본인에게만 삭제버튼 노출처리 #}
+                    {# @실습문제: 해당 답변을 삭제하고, 현재 질문페이지로 redirect처리 #}
+                    <form 
+                      action="{% url 'qna:answer_delete' answer.id %}?question_id={{ question.id }}" 
+                      method="post" 
+                      class="d-inline"
+                      onsubmit="return confirm('정말 삭제하시겠습니까?');">
+                      {% csrf_token %}
+                      <button type="submit" class="btn-sm btn btn-outline-danger">
+                          삭제
+                      </button>
+                    </form>
+                  {% endif %}
+                {% endif %}
+            </div>
+        </div>
+      </div>
+    {% endfor %}
+    <!-- 답변목록 끝 -->
+
+
+    <!-- 답변등록 시작 -->
+    <form name="answerCreateFrm" action="{% url 'qna:answer_create' question_id=question.id %}" method="post" class="my-3">
+      {% csrf_token %}
+      <div class="mb-3">
+        <label for="content" class="form-label">답변내용</label>
+        <textarea name="content" id="content" class="form-control" rows="10" required></textarea>
+      </div>
+      <input type="submit" value="답변등록" class="btn btn-primary">
+    </form>
+    <!-- 답변등록 끝 -->
+</div>
+
+<!-- Answer Modify Modal -->
+<div class="modal fade" id="answerModifyModal" tabindex="-1" aria-labelledby="answerModifyModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+      <div class="modal-content">
+          <div class="modal-header">
+              <h1 class="modal-title fs-5" id="answerModifyModalLabel">답변수정</h1>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <form name="answerModifyFrm" method="post" action="">
+              {% csrf_token %}
+              <div class="modal-body">
+                  <textarea name="content" id="content-modify" class="form-control" rows="10" required></textarea>
+              </div>
+              <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                  <button type="submit" class="btn btn-primary">Save changes</button>
+              </div>
+          </form>
+      </div>
+  </div>
+</div>
+{% endblock content %}
+
+{% block script %}
+<script src="{% static "js/qna/question_detail.js" %}"></script>
+<script>
+// js파일에서는 django template 표현식을 사용할 수 없다.
+const $frm = document.answerCreateFrm;
+const $textarea = $frm.content;
+
+$frm.onsubmit = (e) => {
+  // 로그인 안한 경우, 로그인 요청 confirm
+  {% if not user.is_authenticated %}
+    if (confirm('답변을 등록하려면, 로그인을 먼저 하셔야 합니다. 로그인하시겠습니까?')) {
+      location.href = "{% url 'uauth:login' %}?next={{ request.path }}" 
+    }
+    e.preventDefault();
+  {% endif %}
+}
+
+// 질문/답변 추천을 일괄 처리
+// - 추천링크마다 요청 url이 다르므로, 이 요청 url을 태그객체의 data속성으로 관리
+// - /qna/question/vote/3
+// - /qna/answer/vote/10
+const $recommend_elems = document.querySelectorAll(".recommend");
+[...$recommend_elems].forEach(($elem) => {
+  $elem.onclick = (e) => {
+    {% if not user.is_authenticated %}
+      if (confirm('추천하려면, 로그인을 먼저 하셔야 합니다. 로그인하시겠습니까?')) {
+        location.href = "{% url 'uauth:login' %}?next={{ request.path }}" 
+      }
+      return;
+    {% endif %}
+
+    console.log(e.target);
+    // a > span
+    const uri = e.target.dataset['uri'] || e.target.parentElement.dataset['uri']
+    console.log(uri);
+    // fetch(url, options)
+    fetch(uri, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': '{{ csrf_token }}',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        'question_id': {{ question.id }},
+        'hello': 'world',
+        'test': true
+      })
+    })
+    .then((response) => response.json())
+    .then((data) => {
+      console.log(data);
+      const $span = $elem.querySelector("span");
+      $span.textContent = data['vote_count'];
+    }) 
+
+
+
+  };
+});
+
+// 답변 수정
+const $answers = document.querySelectorAll("[data-answer-id]")
+$answers.forEach((a) => {
+    a.onclick = (e) => {
+        {#console.log(e.target.dataset.answerId)#}
+        {#console.log(e.target.dataset.answerContent)#}
+        document.answerModifyFrm.action = `/qna/answer/modify/${e.target.dataset.answerId}/?question_id={{ question.id }}`; // POST요청시 url은 반드시 /로 끝나야 한다. (redirect불가)
+        document.querySelector("#content-modify").textContent = e.target.dataset.answerContent
+    }
+})
+const $answerModifyModal = document.getElementById('answerModifyModal')
+$answerModifyModal.addEventListener('show.bs.modal', (e) => {
+    console.log(e.target)
+})
+
+
+</script>
+{% endblock script %}

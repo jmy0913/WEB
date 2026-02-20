@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>File Upload</title>
+</head>
+<body>
+<h1>Upload File to S3</h1>
+{% if messages %}
+<ul>
+    {% for message in messages %}
+    <li>
+        <strong>{{ message.tags }}</strong>
+        {# html 메세지 처리를 위해 safe filter 적용 #}
+        {{ message.message|safe }}
+    </li>
+    {% endfor %}
+</ul>
+{% endif %} 
+<form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Upload</button>
+</form>
+</body>
+</html>

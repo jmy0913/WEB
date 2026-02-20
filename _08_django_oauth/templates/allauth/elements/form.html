@@ -1,0 +1,7 @@
+{% load allauth %}
+<form method="{{ attrs.method }}" action="{{ attrs.action }}" enctype="{{ attrs.enctype|default_if_none:'application/x-www-form-urlencoded' }}">
+    {% slot body %}
+    {% endslot %}
+    {% slot actions %}
+    {% endslot %}
+</form>

@@ -1,0 +1,1 @@
+console.log('question_detail.js loaded...');

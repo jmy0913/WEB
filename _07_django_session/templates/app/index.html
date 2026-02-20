@@ -1,0 +1,71 @@
+{% load humanize %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Django | Session</title>
+    <style>
+        table {
+            border-collapse: collapse;
+            border: 1px solid #000
+        }
+        th, td {
+            border: 1px solid #000;
+            padding: 5px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <h1>Session</h1>
+    {% if request.session.username %}
+        <p>Hello, <strong>{{ request.session.username }}</strong>!</p>
+        <form action="{% url 'app:clear_session' %}" method="post">
+            {% csrf_token %}
+            <button type="submit">Clear Session</button>
+        </form>
+
+
+        <p>포인트 : {{ request.session.point|intcomma }}점</p>
+        <p>확률 : {{ request.session.prob|floatformat:2|intcomma }}%</p>
+
+        {# bool 자료형 #}
+        <p>
+            <label for="expired">만료여부</label>
+            <input type="checkbox" name="expired" id="expired" {% if request.session.expired %}checked{% endif %}>
+        </p>
+
+        {# list 자료형 반복문 처리 #}
+        <p>
+            {% for num in request.session.nums %}
+                <mark>{{ num }}</mark>
+            {% endfor %}
+        </p>
+
+        {# dict 자료형 반복문 처리 #}
+        <div>
+            <table>
+                <tbody>
+                <tr>
+                    <th>Message</th>
+                    <td>{{ request.session.data.message }}</td>
+                </tr>
+                <tr>
+                    <th>Today</th>
+                    <td>{{ request.session.data.today }}</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p>Hello, Guest!</p>
+        <form action="{% url 'app:set_session' %}" method="post">
+            {% csrf_token %}
+            <label for="username">Enter your name:</label>
+            <input type="text" id="username" name="username" required>
+            <button type="submit">Save Name</button>
+        </form>
+    {% endif %}
+
+</body>
+</html>
